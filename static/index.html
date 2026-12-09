@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skill Map AI</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <!-- Auth Gate (shown when logged out) -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="brand">
+          <span class="brand-mark">S</span>
+          <div>
+            <strong>Skill Map AI</strong>
+            <small>Student Career Companion</small>
+          </div>
+        </div>
+        <span class="status" id="auth-backend-status"><i></i> Checking server...</span>
+      </div>
+
+      <h1 class="auth-title">Plan your skills, roadmap &amp; career.</h1>
+      <p class="auth-subtitle">Measure your skill-gap readiness, get an AI roadmap, track learning progress, and chat with persistent LangGraph memory.</p>
+
+      <div class="auth-toolbar">
+        <div class="tab-switch">
+          <button type="button" class="tab-btn active" data-auth-tab="login">Log in</button>
+          <button type="button" class="tab-btn" data-auth-tab="register">Register</button>
+        </div>
+        <button type="button" id="demo-login-btn" class="ghost-btn">Demo login (Aarav) →</button>
+      </div>
+
+      <form id="login-form" class="form-grid">
+        <label class="full">Email<input name="email" type="email" required placeholder="aarav.student@example.com"></label>
+        <label class="full">Password<input name="password" type="password" required placeholder="••••••••"></label>
+        <button class="primary-btn full" type="submit">Log in <span>→</span></button>
+      </form>
+
+      <form id="register-form" class="form-grid hidden">
+        <label>Full name<input name="full_name" required placeholder="Aarav Sharma"></label>
+        <label>Email<input name="email" type="email" required placeholder="you@college.edu"></label>
+        <label>Password (min 6 chars)<input name="password" type="password" minlength="6" required placeholder="••••••••"></label>
+        <label>Career goal<input name="career_goal" list="role-options" placeholder="Data Analyst"></label>
+        <label>Education<input name="education" placeholder="B.Tech"></label>
+        <label>Branch<input name="branch" placeholder="Computer Engineering"></label>
+        <label>College<input name="college" placeholder="Your college"></label>
+        <label>Year of study<input name="year_of_study" placeholder="Third year"></label>
+        <label class="full">Current skills (comma-separated)<input name="skills" placeholder="Python, SQL, HTML, Git"></label>
+        <label class="full">Location<input name="location" value="India" placeholder="City, India"></label>
+        <button class="primary-btn full" type="submit">Create account <span>→</span></button>
+      </form>
+
+      <p id="auth-message" class="message"></p>
+    </div>
+  </div>
+
+  <!-- Main Logged-in Workspace -->
+  <div id="app-shell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark">S</span>
+        <div>
+          <strong>Skill Map AI</strong>
+          <small>Career companion</small>
+        </div>
+      </div>
+
+      <nav id="sidebar-nav">
+        <button type="button" class="nav-btn active" data-view="overview">◫ &nbsp; Overview</button>
+        <button type="button" class="nav-btn" data-view="skill-gap">◎ &nbsp; Skill-Gap Score</button>
+        <button type="button" class="nav-btn" data-view="roadmap">☑ &nbsp; Roadmap &amp; Tracker</button>
+        <button type="button" class="nav-btn" data-view="assistant">✧ &nbsp; AI Assistant</button>
+        <button type="button" class="nav-btn" data-view="jobs">⌕ &nbsp; Find Jobs</button>
+        <button type="button" class="nav-btn" data-view="profile">♙ &nbsp; Profile &amp; Feedback</button>
+      </nav>
+
+      <div class="sidebar-note">
+        <strong id="sidebar-user-name">Student</strong>
+        <p id="sidebar-user-goal">Goal not set</p>
+        <button type="button" id="logout-btn" class="ghost-btn full-width" style="margin-top:10px">Log out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <span class="eyebrow">SKILL MAP AI</span>
+          <h1 id="welcome-title">Welcome</h1>
+        </div>
+        <span class="status" id="checkpointer-status"><i></i> Connected</span>
+      </header>
+
+      <!-- VIEW 1: Overview -->
+      <section class="view-section" id="view-overview">
+        <div class="hero">
+          <div>
+            <span class="eyebrow light">YOUR CAREER SNAPSHOT</span>
+            <h2>Turn your skills into<br>career opportunities.</h2>
+            <p>Follow 3 simple steps: check your skill-gap readiness, follow your personalized roadmap, and practice with the AI assistant.</p>
+            <div class="hero-actions">
+              <button type="button" class="primary-btn" data-go="skill-gap">Check skill gap →</button>
+              <button type="button" class="ghost-btn light-ghost" data-go="roadmap">Open tracker</button>
+            </div>
+          </div>
+          <div class="hero-art">
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="hero-core">✦</div>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <small>Readiness score</small>
+            <strong id="stat-readiness">—</strong>
+            <span class="muted" id="stat-readiness-role">Run skill-gap check</span>
+          </article>
+          <article class="stat-card">
+            <small>Learning progress</small>
+            <strong id="stat-progress">0 / 0</strong>
+            <span class="muted" id="stat-progress-hours">0 hrs completed</span>
+          </article>
+          <article class="stat-card">
+            <small>LangGraph memory</small>
+            <strong id="stat-memory">PostgresSaver</strong>
+            <span class="muted" id="stat-memory-sub">Persistent conversation</span>
+          </article>
+        </div>
+
+        <div class="quick-grid">
+          <article class="panel quick-card">
+            <h3>1. Check your skill gap</h3>
+            <p class="panel-intro">Compare your current skills against industry expectations for your target role.</p>
+            <button type="button" class="primary-btn" data-go="skill-gap">Analyze skills →</button>
+          </article>
+          <article class="panel quick-card">
+            <h3>2. Build &amp; track your roadmap</h3>
+            <p class="panel-intro">Generate a week-by-week plan and check off milestones as you learn.</p>
+            <button type="button" class="primary-btn" data-go="roadmap">Open roadmap →</button>
+          </article>
+          <article class="panel quick-card">
+            <h3>3. Ask AI &amp; find internships</h3>
+            <p class="panel-intro">Chat with persistent memory or search live entry-level roles across India.</p>
+            <div class="pill-row">
+              <button type="button" class="primary-btn" data-go="assistant">Open AI chat →</button>
+              <button type="button" class="ghost-btn" data-go="jobs">Find jobs</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 2: Skill-Gap Scoring -->
+      <section class="view-section hidden" id="view-skill-gap">
+        <article class="panel">
+          <div class="section-heading">
+            <div><span class="eyebrow">SKILL-GAP SCORING ENGINE</span><h2>Measure your role readiness</h2></div>
+          </div>
+          <p class="panel-intro">Enter or choose a target role. Your score uses weighted benchmarks based on your saved profile skills.</p>
+          <form id="skill-gap-form" class="inline-form">
+            <input id="gap-role-input" list="role-options" placeholder="Target role (e.g. Data Analyst, Backend Developer)">
+            <button id="gap-submit-btn" class="primary-btn" type="submit">Analyze skill gap →</button>
+          </form>
+          <p id="gap-message" class="message"></p>
+          <div id="skill-gap-results" class="gap-results">
+            <p class="muted">Click "Analyze skill gap" to see your score, matched skills, and priority gaps.</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- VIEW 3: Roadmap + Progress Tracker -->
+      <section class="view-section hidden" id="view-roadmap">
+        <div class="content-grid">
+          <article class="panel">
+            <div class="section-heading">
+              <div><span class="eyebrow">AI CAREER ROADMAP</span><h2>Generate learning plan</h2></div>
+              <span class="ai-pill">GEMINI AI</span>
+            </div>
+            <p class="panel-intro">Build a phased roadmap tailored to your missing skills.</p>
+            <form id="roadmap-form" class="form-grid">
+              <label>Target role<input id="roadmap-role" list="role-options" placeholder="Uses your career goal"></label>
+              <label>Weeks<input id="roadmap-weeks" type="number" min="2" max="52" value="8"></label>
+              <label class="full">Focus notes (optional)<input id="roadmap-notes" placeholder="e.g. Summer internship prep, 10 hrs/week"></label>
+              <label class="checkbox-label full">
+                <input id="roadmap-sync" type="checkbox" checked>
+                <span>Add milestones to Progress Tracker</span>
+              </label>
+              <button id="roadmap-submit-btn" class="primary-btn full" type="submit">Generate roadmap <span>→</span></button>
+            </form>
+            <p id="roadmap-message" class="message"></p>
+            <div id="roadmap-results" class="roadmap-results">
+              <p class="muted">Your phased roadmap will appear here.</p>
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="section-heading">
+              <div><span class="eyebrow">LEARNING PROGRESS TRACKER</span><h2>Your milestones</h2></div>
+              <span class="step" id="tracker-percent-badge">0%</span>
+            </div>
+            <p class="panel-intro">Mark a skill milestone as Completed to automatically add the skill to your profile and update your readiness score.</p>
+
+            <div class="progress-bar-wrap">
+              <div class="progress-bar-fill" id="tracker-bar" style="width: 0%"></div>
+            </div>
+
+            <div class="filter-row" id="tracker-filters">
+              <button type="button" class="tab-btn active" data-filter="all">All</button>
+              <button type="button" class="tab-btn" data-filter="todo">To Do</button>
+              <button type="button" class="tab-btn" data-filter="in_progress">In Progress</button>
+              <button type="button" class="tab-btn" data-filter="completed">Completed</button>
+            </div>
+
+            <form id="tracker-add-form" class="tracker-add-grid">
+              <input id="tracker-title" required placeholder="Add milestone (e.g. Build SQL dashboard)">
+              <select id="tracker-category">
+                <option value="skill">Skill</option>
+                <option value="project">Project</option>
+                <option value="course">Course</option>
+                <option value="interview">Interview</option>
+              </select>
+              <input id="tracker-skill-tag" placeholder="Skill tag (e.g. SQL)">
+              <input id="tracker-hours" type="number" min="1" max="200" value="6" title="Hours">
+              <button class="primary-btn" type="submit">+ Add</button>
+            </form>
+            <p id="tracker-message" class="message"></p>
+            <div id="tracker-list" class="tracker-list">
+              <p class="muted">No milestones yet.</p>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VIEW 4: AI Assistant -->
+      <section class="view-section hidden" id="view-assistant">
+        <article class="panel">
+          <div class="section-heading">
+            <div><span class="eyebrow">PERSISTENT LANGGRAPH ASSISTANT</span><h2>Career chat</h2></div>
+            <div class="pill-row">
+              <span class="ai-pill" id="checkpoint-pill">PG CHECKPOINTER</span>
+              <button type="button" id="reset-chat-btn" class="mini-btn">New thread</button>
+            </div>
+          </div>
+          <p class="panel-intro">Your conversation is saved in PostgreSQL via LangGraph checkpoints and stays aware of your profile and progress.</p>
+
+          <div class="prompt-chips">
+            <button type="button" class="mini-btn prompt-chip" data-prompt="Based on my skill-gap score, what 1 project should I build first?">Suggest a portfolio project</button>
+            <button type="button" class="mini-btn prompt-chip" data-prompt="What are the top skills employers want for my career goal in India right now?">Check market demand</button>
+            <button type="button" class="mini-btn prompt-chip" data-prompt="Find entry-level internships matching my current skills in India.">Find matching internships</button>
+          </div>
+
+          <div id="chat-window" class="chat-window"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" placeholder="Ask a career, skill, project, or job question..." required>
+            <button id="chat-submit-btn" type="submit" aria-label="Send">↑</button>
+          </form>
+          <p id="chat-message" class="message"></p>
+        </article>
+      </section>
+
+      <!-- VIEW 5: Find Jobs -->
+      <section class="view-section hidden" id="view-jobs">
+        <article class="panel">
+          <div class="section-heading">
+            <div><span class="eyebrow">LIVE OPPORTUNITIES</span><h2>Find jobs &amp; internships</h2></div>
+            <span class="ai-pill" id="jobs-source-pill">LIVE SEARCH</span>
+          </div>
+          <p class="panel-intro">Search entry-level jobs and internships matching your skills and location.</p>
+          <form id="jobs-form" class="job-search">
+            <input id="job-skill" placeholder="Skill or role (e.g. Data Analyst, Python)" required>
+            <input id="job-location" value="India" placeholder="Location">
+            <button id="jobs-submit-btn" class="primary-btn" type="submit">Search →</button>
+          </form>
+          <div id="jobs-results" class="jobs-results">
+            <p class="muted">Enter a skill or role to search live opportunities.</p>
+          </div>
+        </article>
+      </section>
+
+      <!-- VIEW 6: Profile & Feedback -->
+      <section class="view-section hidden" id="view-profile">
+        <div class="content-grid">
+          <article class="panel">
+            <div class="section-heading">
+              <div><span class="eyebrow">ACCOUNT DETAILS</span><h2>Student profile</h2></div>
+            </div>
+            <p class="panel-intro">Updating your skills or career goal automatically refreshes your skill-gap readiness score.</p>
+            <form id="profile-form" class="form-grid">
+              <label>Full name<input name="full_name" required></label>
+              <label>Email<input name="email" type="email" disabled></label>
+              <label>Education<input name="education"></label>
+              <label>Branch<input name="branch"></label>
+              <label>College<input name="college"></label>
+              <label>Year of study<input name="year_of_study"></label>
+              <label class="full">Your skills (comma-separated)<input name="skills"></label>
+              <label>Career goal<input name="career_goal" list="role-options"></label>
+              <label>Location<input name="location"></label>
+              <button id="profile-submit-btn" class="primary-btn full" type="submit">Save profile <span>→</span></button>
+            </form>
+            <p id="profile-message" class="message"></p>
+          </article>
+
+          <article class="panel">
+            <div class="section-heading">
+              <div><span class="eyebrow">PILOT TESTING</span><h2>Student feedback</h2></div>
+            </div>
+            <p class="panel-intro">Share quick feedback during student testing. Responses are stored in PostgreSQL.</p>
+            <form id="feedback-form" class="form-grid">
+              <label>Overall rating
+                <select id="feedback-rating">
+                  <option value="5">5 — Very helpful</option>
+                  <option value="4">4 — Helpful</option>
+                  <option value="3">3 — Okay</option>
+                  <option value="2">2 — Needs work</option>
+                  <option value="1">1 — Confusing</option>
+                </select>
+              </label>
+              <label>Most useful feature
+                <select id="feedback-feature">
+                  <option value="Skill-gap scoring">Skill-gap scoring</option>
+                  <option value="AI career roadmap">AI career roadmap</option>
+                  <option value="Learning progress tracker">Learning progress tracker</option>
+                  <option value="AI career assistant">AI career assistant</option>
+                  <option value="Live job search">Live job search</option>
+                </select>
+              </label>
+              <label class="full">Comments<input id="feedback-comments" placeholder="What worked well or needs improvement?"></label>
+              <button class="primary-btn full" type="submit">Submit feedback <span>→</span></button>
+            </form>
+            <p id="feedback-message" class="message"></p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <datalist id="role-options"></datalist>
+  <script src="/static/app.js"></script>
+</body>
+</html>
