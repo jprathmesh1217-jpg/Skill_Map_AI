@@ -69,3 +69,14 @@ python -m scripts.seed_demo_students
 ```
 
 Real students can also register directly on the dashboard, run their skill-gap assessment, generate a personalized roadmap, track milestones, chat with persistent LangGraph memory, and submit pilot testing feedback via the **Student testing feedback** panel.
+
+## 6. Deploy on Vercel (via GitHub)
+This repository includes `vercel.json`, `api/index.py`, and `.vercelignore` for Vercel Python serverless deployment:
+
+1. Push your changes to GitHub (`origin/main`).
+2. In **Vercel Dashboard → Project Settings → Environment Variables**, add:
+   - `GEMINI_API_KEY`
+   - `TAVILY_API_KEY` (also powers live job search fallback)
+   - `JWT_SECRET_KEY` (a strong random string)
+   - `DATABASE_URL` *(recommended for persistent storage: a cloud PostgreSQL URL such as Neon or Supabase; if omitted on Vercel, the app falls back to temporary `/tmp` SQLite so the UI still loads).*
+3. Trigger a redeploy in Vercel — Vercel automatically deploys on every push to `main`.

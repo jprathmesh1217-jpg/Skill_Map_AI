@@ -8,7 +8,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
-from app.database import ensure_schema_updates, get_db
+from app.database import ensure_initialized, get_db
 from app.models import ChatMessage, Student, StudentFeedback
 from app.schemas import (
     AuthResponse,
@@ -63,7 +63,10 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    ensure_schema_updates()
+    try:
+        ensure_initialized()
+    except Exception:
+        pass
     try:
         init_checkpointer()
     except Exception:

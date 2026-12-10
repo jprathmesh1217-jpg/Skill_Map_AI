@@ -33,7 +33,7 @@ def client(tmp_path: Path):
 
     # Force InMemorySaver for isolated SQLite test fixture; PG checkpointer is tested separately.
     with (
-        patch("app.main.ensure_schema_updates", return_value=None),
+        patch("app.main.ensure_initialized", return_value=None),
         patch("app.services.ai_agent.settings.database_url", f"sqlite:///{db_file}"),
     ):
         ai_agent.init_checkpointer()
@@ -280,3 +280,19 @@ def test_jobs_endpoint_falls_back_to_tavily(client: TestClient):
     assert body["source"] == "Tavily Web Search"
     assert len(body["jobs"]) == 1
     assert body["jobs"][0]["title"] == "Python Intern - Bengaluru"
+
+
+def test_vercel_entrypoint_imports_and_url_normalization():
+    from api.index import app as vercel_app
+    from app.config import normalize_database_url
+
+    assert vercel_app.title == "Skill Map AI"
+    assert normalize_database_url("postgres://user:pass@host.neon.tech/db?sslmode=require") == (
+        "postgresql+psycopg://user:pass@host.neon.tech/db?sslmode=require"
+    )
+    with patch.dict("os.environ", {"VERCEL": "1"}):
+        assert normalize_database_url("") == "sqlite:////tmp/skill_map_ai.db"
+        assert (
+            normalize_database_url("postgresql+psycopg://postgres:pw@localhost:5432/skill_map_db")
+            == "sqlite:////tmp/skill_map_ai.db"
+        )
