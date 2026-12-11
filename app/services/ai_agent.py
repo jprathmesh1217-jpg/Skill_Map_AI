@@ -161,18 +161,54 @@ def _extract_reply_text(content) -> str:
     return str(content)
 
 
+def _fallback_career_reply(user_message: str, profile_context: str) -> str:
+    """Provide helpful profile-aware career guidance when GEMINI_API_KEY is not configured."""
+    lower = user_message.lower()
+    if "project" in lower:
+        advice = (
+            "Start with a 1-to-2 week portfolio project directly tied to your target role:\n"
+            "1. Pick a real Indian dataset or campus problem.\n"
+            "2. Build an end-to-end solution (data cleaning/API + clean UI or dashboard).\n"
+            "3. Publish it on GitHub with a clear README, screenshots, and measurable results."
+        )
+    elif "intern" in lower or "job" in lower:
+        advice = (
+            "To land internships faster:\n"
+            "1. Close your top 2 High-priority gaps in the Skill-Gap Score tab.\n"
+            "2. Add 2 deployed projects to a crisp 1-page resume.\n"
+            "3. Use the Find Jobs tab to search Internshala, LinkedIn, and Naukri weekly."
+        )
+    else:
+        advice = (
+            "Focus on closing your highest-priority missing skills first, then complete the "
+            "milestones in your Roadmap & Tracker tab so your readiness score climbs above 75%."
+        )
+
+    return (
+        f"{advice}\n\n"
+        f"(Context used: {profile_context or 'Student profile'})\n"
+        "Note: Add GEMINI_API_KEY in your environment variables for live Gemini AI & web-search answers."
+    )
+
+
 def ask_agent(
     user_message: str,
     thread_id: str,
     profile_context: str = "",
 ) -> tuple[str, bool]:
     """Invoke the persistent LangGraph agent for a student's thread_id."""
-    agent = get_agent()
-    prompt_text = f"{user_message}\n\n{profile_context}".strip() if profile_context else user_message
-    result = agent.invoke(
-        {"messages": [{"role": "user", "content": prompt_text}]},
-        config={"configurable": {"thread_id": thread_id}},
-    )
-    reply = _extract_reply_text(result["messages"][-1].content)
-    persisted = get_thread_checkpoint_info(thread_id).get("checkpoint_persisted", False)
-    return reply, persisted
+    if not settings.gemini_api_key:
+        return _fallback_career_reply(user_message, profile_context), False
+
+    try:
+        agent = get_agent()
+        prompt_text = f"{user_message}\n\n{profile_context}".strip() if profile_context else user_message
+        result = agent.invoke(
+            {"messages": [{"role": "user", "content": prompt_text}]},
+            config={"configurable": {"thread_id": thread_id}},
+        )
+        reply = _extract_reply_text(result["messages"][-1].content)
+        persisted = get_thread_checkpoint_info(thread_id).get("checkpoint_persisted", False)
+        return reply, persisted
+    except Exception:
+        return _fallback_career_reply(user_message, profile_context), False

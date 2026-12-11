@@ -296,3 +296,26 @@ def test_vercel_entrypoint_imports_and_url_normalization():
             normalize_database_url("postgresql+psycopg://postgres:pw@localhost:5432/skill_map_db")
             == "sqlite:////tmp/skill_map_ai.db"
         )
+
+
+def test_chat_and_jobs_fallback_without_api_keys(client: TestClient):
+    reg = _register_student(client)
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    with patch("app.services.ai_agent.settings.gemini_api_key", None):
+        chat_res = client.post(
+            "/api/chat",
+            json={"message": "What project should I build?"},
+            headers=headers,
+        )
+    assert chat_res.status_code == 200
+    assert "portfolio project" in chat_res.json()["reply"].lower()
+
+    with (
+        patch("app.services.job_search.settings.rapidapi_key", None),
+        patch("app.services.job_search.settings.tavily_api_key", None),
+    ):
+        jobs_res = client.get("/api/jobs?skill=Python&location=India")
+    assert jobs_res.status_code == 200
+    assert jobs_res.json()["source"] == "Direct Job Portals"
+    assert len(jobs_res.json()["jobs"]) >= 3

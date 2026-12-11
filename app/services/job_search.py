@@ -1,4 +1,4 @@
-from urllib.parse import urlparse
+from urllib.parse import quote_plus, urlparse
 
 import requests
 
@@ -75,28 +75,60 @@ def _search_via_tavily(skill: str, location: str) -> list[dict]:
     return results
 
 
+def _portal_links_fallback(skill: str, location: str) -> list[dict]:
+    """Return direct search links on major Indian student job/internship portals."""
+    q = quote_plus(f"{skill} {location}".strip())
+    slug = quote_plus(skill.strip().lower().replace(" ", "-"))
+    loc_q = quote_plus(location.strip() or "India")
+    return [
+        {
+            "title": f"{skill} Internships on Internshala",
+            "company": "Internshala",
+            "location": location,
+            "apply_link": f"https://internshala.com/internships/keywords-{slug}/",
+            "source": "Job Portals",
+        },
+        {
+            "title": f"{skill} Entry-Level Jobs on LinkedIn",
+            "company": "LinkedIn Jobs",
+            "location": location,
+            "apply_link": f"https://www.linkedin.com/jobs/search/?keywords={quote_plus(skill)}&location={loc_q}",
+            "source": "Job Portals",
+        },
+        {
+            "title": f"{skill} Jobs on Naukri",
+            "company": "Naukri.com",
+            "location": location,
+            "apply_link": f"https://www.naukri.com/{slug}-jobs?k={q}",
+            "source": "Job Portals",
+        },
+        {
+            "title": f"{skill} Opportunities on Unstop",
+            "company": "Unstop",
+            "location": location,
+            "apply_link": f"https://unstop.com/internships?searchTerm={quote_plus(skill)}",
+            "source": "Job Portals",
+        },
+    ]
+
+
 def search_jobs_with_source(skill: str, location: str = "India") -> tuple[list[dict], str]:
-    """Fetch live job/internship listings via RapidAPI JSearch with Tavily fallback."""
-    jsearch_error = None
+    """Fetch live job/internship listings via JSearch, Tavily, or direct portal links."""
     if settings.rapidapi_key:
         try:
             jobs = _search_via_jsearch(skill, location)
             return jobs, "JSearch"
-        except Exception as exc:
-            jsearch_error = exc
+        except Exception:
+            pass
 
     if settings.tavily_api_key:
         try:
             jobs = _search_via_tavily(skill, location)
             return jobs, "Tavily Web Search"
-        except Exception as tavily_exc:
-            raise RuntimeError(
-                f"Job search failed (JSearch: {jsearch_error}; Tavily: {tavily_exc})"
-            ) from tavily_exc
+        except Exception:
+            pass
 
-    if jsearch_error:
-        raise RuntimeError(f"JSearch error: {jsearch_error}")
-    raise RuntimeError("Add RAPIDAPI_KEY or TAVILY_API_KEY to .env to search live jobs.")
+    return _portal_links_fallback(skill, location), "Direct Job Portals"
 
 
 def search_jobs(skill: str, location: str = "India") -> list[dict]:
